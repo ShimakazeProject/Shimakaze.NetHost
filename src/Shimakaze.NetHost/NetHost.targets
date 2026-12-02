@@ -1,10 +1,15 @@
 ﻿<Project>
 
+  <PropertyGroup Condition="'$(StaticNetHost)' == ''">
+    <StaticNetHost Condition="'$(PublishAot)' == 'True'">True</StaticNetHost>
+    <StaticNetHost Condition="'$(PublishAot)' != 'True'">False</StaticNetHost>
+  </PropertyGroup>
+
   <!--
     Resolve DynamicNetHostCopyToOutputDirectory
   -->
   <PropertyGroup Condition=" '$(DynamicNetHostCopyToOutputDirectory)' == '' ">
-    <DynamicNetHostCopyToOutputDirectory Condition=" '$(PublishAot)' != 'true' ">PreserveNewest</DynamicNetHostCopyToOutputDirectory>
+    <DynamicNetHostCopyToOutputDirectory Condition=" '$(StaticNetHost)' != 'True' ">PreserveNewest</DynamicNetHostCopyToOutputDirectory>
     <DynamicNetHostCopyToOutputDirectory Condition=" '$(DynamicNetHostCopyToOutputDirectory)' == '' ">Never</DynamicNetHostCopyToOutputDirectory>
   </PropertyGroup>
 
@@ -71,27 +76,24 @@
     <NetHostPath>$(NetHostBasePath)\$(BundledNETCoreAppPackageVersion)\runtimes\$(NetHostRuntimeIdentifier)\native</NetHostPath>
   </PropertyGroup>
 
-  <!--
-    NativeAOT static linking assets.
-
-    - NativeLibrary:
-        Exposes nethost static library to NativeAOT publishing pipeline.
-
-    - DirectPInvoke:
-        Declares direct P/Invoke dependency for linker resolution.
-  -->
-  <ItemGroup>
+  <ItemGroup Condition="'$(StaticNetHost)' == 'True'">
+    <!--
+      NativeAOT static linking assets.
+  
+      - NativeLibrary:
+          Exposes nethost static library to NativeAOT publishing pipeline.
+  
+      - DirectPInvoke:
+          Declares direct P/Invoke dependency for linker resolution.
+    -->
     <NativeLibrary Include="$(NetHostPath)\$(StaticNetHostLibraryName)" />
     <DirectPInvoke Include="nethost" />
-  </ItemGroup>
+    <!--
+      Additional linker requirements for non-Windows platforms.
 
-  <!--
-    Additional linker requirements for non-Windows platforms.
-
-    libnethost.a depends on libstdc++.
-  -->
-  <ItemGroup Condition="!$(NetHostRuntimeIdentifier.StartsWith('win'))">
-    <LinkerArg Include="-lstdc++" />
+      libnethost.a depends on libstdc++.
+    -->
+    <LinkerArg Include="-lstdc++" Condition="!$(NetHostRuntimeIdentifier.StartsWith('win'))" />
   </ItemGroup>
 
   <!--
@@ -101,8 +103,8 @@
     - Dynamic library: copied to output for runtime loading
   -->
   <ItemGroup>
-    <None Include="$(NetHostPath)\$(StaticNetHostLibraryName)" Link="$(StaticNetHostLibraryName)" />
-    <None Include="$(NetHostPath)\$(DynamicNetHostLibraryName)" Link="$(DynamicNetHostLibraryName)" CopyToOutputDirectory="$(DynamicNetHostCopyToOutputDirectory)" />
+    <None Include="$(NetHostPath)\$(StaticNetHostLibraryName)" Link="$(StaticNetHostLibraryName)" Condition="'$(StaticNetHost)' == 'True'" />
+    <None Include="$(NetHostPath)\$(DynamicNetHostLibraryName)" Link="$(DynamicNetHostLibraryName)" CopyToOutputDirectory="$(DynamicNetHostCopyToOutputDirectory)" Condition="'$(StaticNetHost)' != 'True'" />
   </ItemGroup>
 
 </Project>

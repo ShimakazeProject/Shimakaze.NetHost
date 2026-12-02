@@ -21,7 +21,7 @@ jobs:
           fetch-depth: 0
 
       - name: 配置 .Net 环境
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: ./global.json
           cache: true
@@ -34,7 +34,7 @@ jobs:
         run: dotnet build --graph --artifacts-path artifacts --configuration Release --no-restore
 
       - name: 打包
-        run: dotnet pack --graph --artifacts-path artifacts --configuration Release --no-restore --no-build --include-symbols
+        run: dotnet pack --graph --artifacts-path artifacts --configuration Release --no-restore --no-build --include-symbols --include-source
 
       - name: 收集 Nuget 包
         uses: actions/upload-artifact@v7
@@ -60,7 +60,7 @@ jobs:
           sparse-checkout: ''
 
       - name: 配置 .Net 环境
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6
         with:
           global-json-file: ./global.json
           cache: false
